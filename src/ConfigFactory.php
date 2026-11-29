@@ -25,17 +25,25 @@ class ConfigFactory {
 		$config = $defaultConfigPathName === null
 			? new Config()
 			: self::createFromPathName($defaultConfigPathName) ?? new Config();
+		$environmentFlag = new Config();
 
 		foreach($order as $file) {
 			$path = $projectRoot . DIRECTORY_SEPARATOR . self::fileName($file);
 			$override = self::createFromPathName($path);
 			if($override !== null) {
+				if(isset(self::ENVIRONMENT_FILES[$file])) {
+					// Only the selected file can contradict its environment, not inherited flags.
+					$environmentFlag = new Config(new ConfigSection("app", [
+						"production" => $override->getSection("app")?->get("production")
+							?? (self::ENVIRONMENT_FILES[$file] === Environment::DEVELOPMENT ? "0" : "1"),
+					]));
+				}
 				$config = $override->withMerge($config);
 			}
 		}
 
 		foreach($environmentFiles as $environment) {
-			return $config->withEnvironment($environment);
+			return $environmentFlag->withMerge($config)->withEnvironment($environment);
 		}
 
 		$config->isProduction();

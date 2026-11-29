@@ -81,7 +81,7 @@ echo $config->get("database.password");		// super-secret-passw0rd
 
 Project configuration defaults to production behaviour. Use exactly one environment file: `config.dev.ini` or `config.development.ini`, `config.stag.ini` or `config.staging.ini`, or `config.prod.ini` or `config.production.ini`. Multiple environment files, including aliases for the same environment, throw `EnvironmentConfigurationException` before parsing.
 
-`isProduction()` returns false only in development. Staging keeps production behaviour and can be identified with `isStaging()`. An explicit `app.production=false` also selects development when no environment file is present. Explicit flags and the `app_production` environment variable must agree with a selected environment file.
+`isProduction()` returns false only in development. Staging keeps production behaviour and can be identified with `isStaging()`. An explicit `app.production=false` also selects development when no environment file is present. A selected environment file overrides production flags inherited from base, default and deploy files. A flag explicitly set in the selected environment file, or the `app_production` environment variable, must agree with that environment.
 
 See the [environment selection documentation](https://github.com/phpgt/Config/wiki/Automatically-loading-config#selecting-an-environment) for load order, boolean values and deployment guidance.
 

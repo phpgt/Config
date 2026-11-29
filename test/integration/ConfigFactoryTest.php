@@ -50,6 +50,50 @@ class ConfigFactoryTest extends TestCase {
 		yield ["production", true, false];
 	}
 
+	public function testCreateForProject_productionFileOverridesInheritedDevelopmentFlag():void {
+		file_put_contents("$this->directory/config.ini", "[app]\nproduction=false\n[database]\nhost=base\nport=3306\n");
+		file_put_contents("$this->directory/config.production.ini", "[database]\nhost=production\n");
+
+		$sut = ConfigFactory::createForProject($this->directory);
+
+		self::assertTrue($sut->isProduction());
+		self::assertTrue($sut->getBool("app.production"));
+		self::assertFalse($sut->isDevelopment());
+		self::assertSame("production", $sut->get("database.host"));
+		self::assertSame(3306, $sut->getInt("database.port"));
+	}
+
+	#[DataProvider("inheritedFlags")]
+	public function testCreateForProject_environmentOverridesInheritedFlag(string $suffix, string $source, bool $production):void {
+		$flag = $production ? "false" : "true";
+		file_put_contents("$this->directory/$source.ini", "[app]\nproduction=$flag\n");
+		file_put_contents("$this->directory/config.$suffix.ini", "");
+
+		$sut = ConfigFactory::createForProject($this->directory, "$this->directory/framework.ini");
+
+		self::assertSame($production, $sut->isProduction());
+		self::assertSame($production, $sut->getBool("app.production"));
+		self::assertSame($production ? "1" : "0", $sut->get("app.production"));
+	}
+
+	public static function inheritedFlags():iterable {
+		foreach(self::environments() as [$suffix, $production]) {
+			foreach(["framework", "config.default", "config", "config.deploy"] as $source) {
+				yield "$suffix overrides $source" => [$suffix, $source, $production];
+			}
+		}
+	}
+
+	#[DataProvider("flagConflicts")]
+	public function testCreateForProject_rejectsContradictoryEnvironmentVariable(string $suffix, string $flag):void {
+		file_put_contents("$this->directory/config.$suffix.ini", "");
+		putenv("app_production=$flag");
+
+		$this->expectException(EnvironmentConfigurationException::class);
+		$this->expectExceptionMessage("contradicts");
+		ConfigFactory::createForProject($this->directory);
+	}
+
 	#[DataProvider("conflictingFiles")]
 	public function testCreateForProject_rejectsEveryPairBeforeParsing(string $first, string $second):void {
 		file_put_contents("$this->directory/config.$first.ini", "invalid INI [ secret-value");

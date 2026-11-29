@@ -80,7 +80,7 @@ class ConfigFactoryTest extends ConfigTestCase {
 		self::assertSame("", $config->getString("session.label"));
 	}
 
-	public function testCreateForProjectProductionFileDoesNotOverrideExplicitFlag():void {
+	public function testCreateForProjectProductionFileOverridesInheritedFlag():void {
 		$filePath = implode(DIRECTORY_SEPARATOR, [
 			$this->tmp,
 			"config.ini",
@@ -97,7 +97,7 @@ class ConfigFactoryTest extends ConfigTestCase {
 		]));
 		file_put_contents($filePathProduction, Helper::INI_OVERRIDE_PROD);
 
-		$this->expectException(\GT\Config\EnvironmentConfigurationException::class);
-		ConfigFactory::createForProject($this->tmp);
+		$config = ConfigFactory::createForProject($this->tmp);
+		self::assertTrue($config->isProduction());
 	}
 }
